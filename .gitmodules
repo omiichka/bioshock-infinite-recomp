@@ -1,4 +1,4 @@
 [submodule "framework"]
 	path = framework
-	url = https://github.com/bmbowdish/Recomp-Framework.git
-	branch = main
+	url = git@github.com:omiichka/Recomp-Framework.git
+	branch = metal-backend
