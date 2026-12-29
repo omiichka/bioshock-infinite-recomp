@@ -4,6 +4,7 @@
 #   build/BioShockInfiniteRecomp.app
 # The app contains code translated from the game, so it is for your own use: do not redistribute it.
 source "$(dirname "$0")/scripts/_common.sh"
+[ -f "$FW/mac32/runtime/metal_native.m" ] || { echo "Missing native Metal source in $FW"; exit 1; }
 check_game_binary || { exit 1; }
 echo "1/3 translating the game's program to C (a few minutes)..."
 rm -rf gen2 build/gen2
@@ -12,7 +13,8 @@ RECOMP_EXTRA_STARTS=game/starts.txt python3 "$FW/mac32/tools/recomp32.py" orig.b
 echo "2/3 compiling (a few minutes)..."
 build || { echo "build failed: see logs/build.log"; exit 1; }
 echo "3/3 making the app..."
-bash "$PROJ/scripts/bundle.sh" | tail -4
+set -o pipefail
+bash "$PROJ/scripts/bundle.sh" | tail -8 || exit 1
 [ -d build/BioShockInfiniteRecomp.app ] || { echo "the app was not produced: see logs/bundle.log"; exit 1; }
 echo
 echo "Done: $PROJ/build/BioShockInfiniteRecomp.app"

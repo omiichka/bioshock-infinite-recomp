@@ -8,11 +8,12 @@ ICON_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIconFile" "$GAME/Info.pli
 ICON="$GAME/Resources/${ICON_NAME%.icns}.icns"
 [ -f "$ICON" ] || ICON=$(ls "$GAME/Resources/"*.icns 2>/dev/null | head -1)
 if [ -f "$ICON" ]; then echo "icon: $(basename "$ICON")"; else echo "icon: none found in the game install"; ICON=""; fi
-make bundle BUNDLE_NAME=$NAME BUNDLE_ID=local.recomp.bioshockinfinite GAME_ICON="$ICON" > logs/bundle.log 2>&1
+make bundle BUNDLE_NAME=$NAME BUNDLE_ID=local.recomp.bioshockinfinite GAME_ICON="$ICON" > logs/bundle.log 2>&1 || { tail -12 logs/bundle.log; exit 1; }
 echo "make bundle exit: $?"; tail -3 logs/bundle.log | cut -c1-200
 APP="build/$NAME.app"
 [ -d "$APP" ] || { echo "no app bundle produced"; exit 1; }
-python3 scripts/bundle_dylibs.py "$APP" "$APP/Contents/MacOS/BioShock3" 2>&1 | cut -c1-600
+set -o pipefail
+python3 scripts/bundle_dylibs.py "$APP" "$APP/Contents/MacOS/BioShock3" 2>&1 | cut -c1-600 || exit 1
 ls -la "$APP/Contents/Resources/" | cut -c1-120; touch "$APP"
 # Zip for moving the app to another Mac of your own (ditto keeps the signature and symlinks intact).
 # The app contains code translated from the game: it is for personal use, not for redistribution.

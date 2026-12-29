@@ -21,11 +21,27 @@ if command -v python3 >/dev/null 2>&1; then ok "$(python3 --version)"; else bad 
 if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists libavcodec libavformat libavutil 2>/dev/null; then ok "FFmpeg $(pkg-config --modversion libavcodec) (plays the game's videos)"
 else note "FFmpeg not found: the game still runs, but its videos stay black. To add it:  brew install ffmpeg pkg-config"; fi
 
-echo "3. Recomp-Framework (the framework submodule)"
-# mac32 needs none of the framework's own submodules (third_party/*), so they are not fetched.
-if [ -f framework/mac32/mac32.mk ]; then ok "framework/ is checked out"
-elif git submodule update --init framework >/dev/null 2>&1 && [ -f framework/mac32/mac32.mk ]; then ok "fetched framework/"
-else bad "the framework submodule. Fetch it with:  git submodule update --init framework"; fi
+echo "3. Native Metal"
+FW="${RT32_FRAMEWORK:-$PWD/framework}"
+if [ -z "${RT32_FRAMEWORK:-}" ] && [ ! -f "$FW/mac32/mac32.mk" ]; then
+  git submodule update --init framework || exit 1
+fi
+if [ -f "$FW/mac32/runtime/metal_native.m" ]; then
+  ok "framework $FW"
+else
+  bad "native Metal sources missing. Set RT32_FRAMEWORK to the patched checkout"
+fi
+if command -v glslangValidator >/dev/null || command -v glslang >/dev/null; then
+  ok "glslang"
+else
+  bad "glslang (brew install glslang)"
+fi
+if command -v spirv-cross >/dev/null; then
+  ok "spirv-cross"
+else
+  bad "spirv-cross (brew install spirv-cross)"
+fi
+command -v xxd >/dev/null || bad "xxd is required for embedding the compiler"
 
 echo "4. Python environment for the translator (.venv)"
 if command -v python3 >/dev/null 2>&1; then

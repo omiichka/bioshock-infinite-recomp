@@ -2,7 +2,7 @@
 # Shared helpers for the build and run scripts (sourced, not run directly).
 # Claude Fable - 2026-11-24: everything is relative to where this repository was cloned (it used to assume ~/Downloads).
 PROJ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # this file lives in scripts/
-FW="$PROJ/framework"   # the mac32 recompiler + runtime: Recomp-Framework, a git submodule
+FW="${RT32_FRAMEWORK:-$PROJ/framework}"   # the mac32 recompiler + runtime: Recomp-Framework, a git submodule
 cd "$PROJ" || { echo "project folder not found: $PROJ"; exit 1; }
 # The user's own copy of the game. setup.sh makes orig.bin a link to its executable; everything else is found from
 # that link, so a copy outside the default Steam folder works too.
@@ -35,8 +35,15 @@ build() {
   local errs
   errs=$(grep -c "error:" logs/build.log)
   echo "build exit: $rc, errors: $errs"
-  if [ "$errs" -gt 0 ] || [ ! -x build/BioShock3 ]; then
+  if [ "$rc" -ne 0 ] || [ "$errs" -gt 0 ] || [ ! -x build/BioShock3 ]; then
     grep "error:" logs/build.log | head -5 | cut -c1-220
+    tail -10 logs/build.log
+    return 1
+  fi
+  local deps
+  deps=$(otool -L build/BioShock3) || return 1
+  if grep -Fq 'OpenGL.framework/' <<< "$deps"; then
+    echo "Unexpected OpenGL dependency in build/BioShock3"
     return 1
   fi
 }
